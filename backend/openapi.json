@@ -119,10 +119,64 @@
           }
         }
       }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "search"
+        ],
+        "summary": "Search Assets",
+        "operationId": "searchAssets",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100,
+              "description": "A symbol or a name.",
+              "title": "Q"
+            },
+            "description": "A symbol or a name."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AssetType": {
+        "type": "string",
+        "enum": [
+          "stock",
+          "crypto"
+        ],
+        "title": "AssetType"
+      },
       "CreateWatchlistRequest": {
         "properties": {
           "name": {
@@ -156,6 +210,17 @@
         ],
         "title": "ErrorResponse"
       },
+      "FailureReason": {
+        "type": "string",
+        "enum": [
+          "timeout",
+          "rate_limited",
+          "unavailable",
+          "bad_response",
+          "not_found"
+        ],
+        "title": "FailureReason"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -168,6 +233,124 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Provider": {
+        "type": "string",
+        "enum": [
+          "yahoo",
+          "coingecko"
+        ],
+        "title": "Provider"
+      },
+      "ProviderFailure": {
+        "properties": {
+          "provider": {
+            "$ref": "#/components/schemas/Provider"
+          },
+          "asset_type": {
+            "$ref": "#/components/schemas/AssetType"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/FailureReason"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "provider",
+          "asset_type",
+          "reason",
+          "message"
+        ],
+        "title": "ProviderFailure"
+      },
+      "SearchResponse": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderFailure"
+            },
+            "type": "array",
+            "title": "Failures",
+            "description": "Providers whose results may be missing. Only an empty list means that empty results are a real 'no matches'."
+          }
+        },
+        "type": "object",
+        "required": [
+          "results",
+          "failures"
+        ],
+        "title": "SearchResponse"
+      },
+      "SearchResult": {
+        "properties": {
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id",
+            "description": "Send this back to add the asset."
+          },
+          "asset_type": {
+            "$ref": "#/components/schemas/AssetType"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "provider_id": {
+            "type": "string",
+            "title": "Provider Id",
+            "description": "Tells coins with the same symbol apart."
+          },
+          "exchange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange",
+            "description": "Stocks only."
+          },
+          "market_cap_rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Market Cap Rank",
+            "description": "Crypto only."
+          }
+        },
+        "type": "object",
+        "required": [
+          "asset_id",
+          "asset_type",
+          "symbol",
+          "name",
+          "provider_id",
+          "exchange",
+          "market_cap_rank"
+        ],
+        "title": "SearchResult"
       },
       "ValidationError": {
         "properties": {
