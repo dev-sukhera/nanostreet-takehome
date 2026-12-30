@@ -20,6 +20,7 @@ Interactive API docs: http://localhost:8000/docs
 | `YAHOO_BASE_URL` | `https://query1.finance.yahoo.com` |
 | `COINGECKO_BASE_URL` | `https://api.coingecko.com/api/v3` |
 | `DATABASE_PATH` | `backend/watchlists.db` |
+| `QUOTE_CACHE_SECONDS` | `60` |
 
 ### Tests
 
@@ -33,4 +34,13 @@ uv run pytest
 ```sh
 cd backend
 uv run python -m scripts.export_openapi
+```
+
+### Measure upstream requests
+
+Opens a list of 20 stocks and 10 coins twice, using the real providers:
+
+```sh
+cd backend
+uv run python -m scripts.measure_upstream
 ```
