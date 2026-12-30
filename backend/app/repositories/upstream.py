@@ -20,6 +20,16 @@ class FailureReason(StrEnum):
     NOT_FOUND = "not_found"
 
 
+_NAMES = {Provider.YAHOO: "Yahoo Finance", Provider.COINGECKO: "CoinGecko"}
+_EXPLANATIONS = {
+    FailureReason.TIMEOUT: "took too long to respond",
+    FailureReason.RATE_LIMITED: "is limiting our requests, try again in a minute",
+    FailureReason.UNAVAILABLE: "is unavailable right now",
+    FailureReason.BAD_RESPONSE: "sent data we could not read",
+    FailureReason.NOT_FOUND: "could not find this",
+}
+
+
 class UpstreamError(Exception):
     """Every way a provider call can fail, reduced to one reason."""
 
@@ -27,6 +37,10 @@ class UpstreamError(Exception):
         super().__init__(f"{provider}: {reason}")
         self.provider = provider
         self.reason = reason
+
+    @property
+    def message(self) -> str:
+        return f"{_NAMES[self.provider]} {_EXPLANATIONS[self.reason]}."
 
 
 class UpstreamClient:
