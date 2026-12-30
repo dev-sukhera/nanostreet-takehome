@@ -21,6 +21,11 @@ def fixture(name: str) -> Any:
     return json.loads((FIXTURES / name).read_text())
 
 
+def stock_chart(symbol: str, name: str, instrument_type: str = "EQUITY") -> Any:
+    meta = {"symbol": symbol, "longName": name, "instrumentType": instrument_type}
+    return {"chart": {"result": [{"meta": meta}], "error": None}}
+
+
 class FakeUpstream:
     """Stands in for both providers. By default they work but know no assets."""
 
@@ -29,6 +34,9 @@ class FakeUpstream:
         self.stock_searches: dict[str, Any] = {}
         self.coin_searches: dict[str, Any] = {}
         self.charts: dict[str, Any] = {}
+        self.coins: dict[str, Any] = {}  # rows of /coins/markets, by id
+        self.coin_charts: dict[str, Any] = {}
+        self.has_markets_endpoint = True
         # Set to a function to make a whole provider misbehave.
         self.yahoo_failure: Callable[[httpx.Request], httpx.Response] | None = None
         self.coingecko_failure: Callable[[httpx.Request], httpx.Response] | None = None
@@ -54,6 +62,13 @@ class FakeUpstream:
         if request.url.path == "/search":
             body = self.coin_searches.get(request.url.params["query"], {"coins": []})
             return httpx.Response(200, json=body)
+        if request.url.path == "/coins/markets" and self.has_markets_endpoint:
+            ids = request.url.params["ids"].split(",")
+            # Like the real one, it leaves unknown ids out without saying so.
+            return httpx.Response(200, json=[self.coins[i] for i in ids if i in self.coins])
+        coin_id = request.url.path.removeprefix("/coins/").removesuffix("/market_chart")
+        if coin_id in self.coin_charts:
+            return httpx.Response(200, json=self.coin_charts[coin_id])
         return httpx.Response(404, json={"error": "coin not found"})
 
 

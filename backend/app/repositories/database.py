@@ -11,6 +11,20 @@ CREATE TABLE IF NOT EXISTS watchlists (
     name_key   TEXT NOT NULL UNIQUE,
     created_at TEXT NOT NULL
 );
+
+-- symbol, name and exchange are copied here when the asset is added, so a row can
+-- still be shown while its provider is down.
+CREATE TABLE IF NOT EXISTS items (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    watchlist_id INTEGER NOT NULL REFERENCES watchlists (id) ON DELETE CASCADE,
+    asset_type   TEXT NOT NULL,
+    provider_id  TEXT NOT NULL,
+    symbol       TEXT NOT NULL,
+    name         TEXT NOT NULL,
+    exchange     TEXT,
+    position     INTEGER NOT NULL,
+    UNIQUE (watchlist_id, asset_type, provider_id)
+);
 """
 
 

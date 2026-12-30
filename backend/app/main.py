@@ -47,7 +47,9 @@ def create_app(
             coingecko = CoinGeckoRepository(
                 UpstreamClient(http, Provider.COINGECKO, settings.coingecko_base_url)
             )
-            app.state.watchlist_service = WatchlistService(WatchlistRepository(database))
+            app.state.watchlist_service = WatchlistService(
+                WatchlistRepository(database), yahoo, coingecko
+            )
             app.state.search_service = SearchService(yahoo, coingecko)
             yield
 
