@@ -119,6 +119,20 @@ def test_coin_change_is_against_24_hours_earlier(upstream, open_list):
     assert items["crypto:quiet"]["change_percent"] is None
 
 
+def test_real_coin_data_matches_coingeckos_own_percentage(upstream, open_list):
+    """Also: an id CoinGecko leaves out of its answer still appears in the list."""
+    rows = {row["id"]: row for row in fixture("coingecko_markets_missing_unknown_id.json")}
+    upstream.coins = rows
+
+    items = open_list(*(f"crypto:{coin_id}" for coin_id in rows), "crypto:zzzz-nope")
+
+    for coin_id, row in rows.items():
+        assert items[f"crypto:{coin_id}"]["change_percent"] == pytest.approx(
+            row["price_change_percentage_24h"], abs=0.01
+        )
+    assert items["crypto:zzzz-nope"]["problem"]["reason"] == "not_found"
+
+
 def timeout(request: httpx.Request) -> httpx.Response:
     raise httpx.ReadTimeout("too slow", request=request)
 

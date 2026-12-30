@@ -12,3 +12,12 @@ Captured on 2026-12-30 and saved unedited. Response bodies only.
 | `coingecko_search_eth.json` | CoinGecko search `query=eth` | Many coins match, so symbol and name alone are not enough. |
 | `coingecko_markets_missing_unknown_id.json` | CoinGecko markets for four coins and one unknown id | The unknown id is left out silently, with status 200. |
 | `coingecko_429.json` | The 4th quick `market_chart` call in a row | The free limit is so low that prices cannot be fetched one coin at a time. |
+
+To capture two of them again, from `backend/tests/fixtures/`:
+
+```sh
+curl -A "Mozilla/5.0" -o yahoo_search_brk_dot_b.json \
+  "https://query1.finance.yahoo.com/v1/finance/search?q=BRK.B"
+curl -o coingecko_markets_missing_unknown_id.json \
+  "https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&precision=full&ids=bitcoin,ethereum,pepe,shiba-inu,zzzz-nope"
+```
