@@ -13,7 +13,7 @@ import { WatchlistListScreen } from './src/features/watchlist/presentation/Watch
 
 type Screens = {
   Watchlists: undefined;
-  Watchlist: { watchlistId: number; name?: string };
+  Watchlist: { watchlistId: number };
 };
 
 const Stack = createNativeStackNavigator<Screens>();
@@ -53,16 +53,11 @@ export default function App() {
           <Stack.Screen name="Watchlists">
             {({ navigation }) => (
               <WatchlistListScreen
-                onOpen={({ id, name }) =>
-                  navigation.navigate('Watchlist', { watchlistId: id, name })
-                }
+                onOpen={({ id }) => navigation.navigate('Watchlist', { watchlistId: id })}
               />
             )}
           </Stack.Screen>
-          <Stack.Screen
-            name="Watchlist"
-            options={({ route }) => ({ title: route.params.name ?? 'Watchlist' })}
-          >
+          <Stack.Screen name="Watchlist">
             {({ route }) => <WatchlistDetailScreen watchlistId={route.params.watchlistId} />}
           </Stack.Screen>
         </Stack.Navigator>

@@ -50,6 +50,15 @@ export function ErrorNote({ message }: { message: string }) {
   );
 }
 
+/** Some data is missing, but everything we do have is still on screen. */
+export function PartialDataNote({ message }: { message: string }) {
+  return (
+    <Text role="status" style={[styles.note, styles.warning]}>
+      {message}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 8 },
   title: { fontSize: 18, fontWeight: '600', color: colors.text, textAlign: 'center' },
@@ -69,5 +78,7 @@ const styles = StyleSheet.create({
     padding: 10,
     fontSize: 14,
     overflow: 'hidden',
+    flexShrink: 0, // a long list below must not squeeze the message
   },
+  warning: { backgroundColor: colors.warningSurface, color: colors.warning },
 });
