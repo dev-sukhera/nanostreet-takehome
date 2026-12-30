@@ -460,6 +460,14 @@
         ],
         "title": "AssetType"
       },
+      "ChangeBasis": {
+        "type": "string",
+        "enum": [
+          "previous_close",
+          "24h"
+        ],
+        "title": "ChangeBasis"
+      },
       "CreateWatchlistRequest": {
         "properties": {
           "name": {
@@ -500,7 +508,8 @@
           "rate_limited",
           "unavailable",
           "bad_response",
-          "not_found"
+          "not_found",
+          "no_data"
         ],
         "title": "FailureReason"
       },
@@ -516,6 +525,155 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Price": {
+        "properties": {
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date",
+            "description": "The exchange's trading day for stocks, the UTC day for crypto."
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time",
+            "description": "Null when only the day is known, as for a past daily close."
+          }
+        },
+        "type": "object",
+        "required": [
+          "value",
+          "date",
+          "time"
+        ],
+        "title": "Price"
+      },
+      "PricedWatchlistItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "asset_id": {
+            "type": "string",
+            "title": "Asset Id"
+          },
+          "asset_type": {
+            "$ref": "#/components/schemas/AssetType"
+          },
+          "symbol": {
+            "type": "string",
+            "title": "Symbol"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "exchange": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange",
+            "description": "Stocks only."
+          },
+          "status": {
+            "$ref": "#/components/schemas/QuoteStatus"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Price"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Price"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What change_percent compares with."
+          },
+          "change_percent": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Change Percent",
+            "description": "From previous to latest, e.g. 1.5 for +1.5%. Null when unknown, never 0."
+          },
+          "change_basis": {
+            "$ref": "#/components/schemas/ChangeBasis",
+            "description": "previous_close: the previous available daily close (stocks). 24h: the price 24 hours before the latest one (crypto)."
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency",
+            "description": "As the provider writes it: GBp is pence, GBP is pounds."
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/QuoteProblem"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why data is missing. Null when status is ok."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "asset_id",
+          "asset_type",
+          "symbol",
+          "name",
+          "exchange",
+          "status",
+          "latest",
+          "previous",
+          "change_percent",
+          "change_basis",
+          "currency",
+          "problem"
+        ],
+        "title": "PricedWatchlistItem"
       },
       "Provider": {
         "type": "string",
@@ -549,6 +707,32 @@
           "message"
         ],
         "title": "ProviderFailure"
+      },
+      "QuoteProblem": {
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/FailureReason"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "message"
+        ],
+        "title": "QuoteProblem"
+      },
+      "QuoteStatus": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "partial",
+          "unavailable"
+        ],
+        "title": "QuoteStatus"
       },
       "ReorderRequest": {
         "properties": {
@@ -704,7 +888,7 @@
           },
           "items": {
             "items": {
-              "$ref": "#/components/schemas/WatchlistItem"
+              "$ref": "#/components/schemas/PricedWatchlistItem"
             },
             "type": "array",
             "title": "Items",

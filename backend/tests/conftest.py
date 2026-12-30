@@ -41,6 +41,9 @@ class FakeUpstream:
         self.yahoo_failure: Callable[[httpx.Request], httpx.Response] | None = None
         self.coingecko_failure: Callable[[httpx.Request], httpx.Response] | None = None
 
+    def count(self, host: str) -> int:
+        return sum(request.url.host == host for request in self.requests)
+
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if request.url.host == "yahoo.invalid":

@@ -1,6 +1,6 @@
 import asyncio
 
-from app.assets import AssetType
+from app.assets import Asset, AssetType
 from app.errors import (
     DuplicateAsset,
     DuplicateWatchlistName,
@@ -22,6 +22,7 @@ from app.repositories.watchlist_repository import (
     WatchlistRepository,
 )
 from app.repositories.yahoo import YahooRepository
+from app.services.known_assets import KnownAssets
 
 
 class WatchlistService:
@@ -30,8 +31,10 @@ class WatchlistService:
         watchlists: WatchlistRepository,
         yahoo: YahooRepository,
         coingecko: CoinGeckoRepository,
+        known_assets: KnownAssets,
     ):
         self._watchlists = watchlists
+        self._known_assets = known_assets
         self._finders = {
             AssetType.STOCK: yahoo.find,
             AssetType.CRYPTO: coingecko.find,
@@ -62,15 +65,7 @@ class WatchlistService:
 
     async def add_item(self, watchlist_id: int, asset_id: str) -> ItemRecord:
         """Saves the provider's own id and name, never what the client sent."""
-        asset_type, _, provider_id = asset_id.partition(":")
-        try:
-            asset = await self._finders[AssetType(asset_type)](provider_id)
-        except UpstreamError as error:
-            raise ProviderUnavailable(
-                f"We could not check this asset, so it was not added. {error.message}"
-            ) from error
-        if asset is None:
-            raise UnknownAsset(f'We could not find "{provider_id}".')
+        asset = self._known_assets.get(asset_id) or await self._look_up(asset_id)
         try:
             # In a thread, because waiting for SQLite's lock would block every request.
             return await asyncio.to_thread(
@@ -82,6 +77,18 @@ class WatchlistService:
             raise DuplicateAsset(
                 f"{asset.symbol} ({asset.name}) is already in this watchlist."
             ) from error
+
+    async def _look_up(self, asset_id: str) -> Asset:
+        asset_type, _, provider_id = asset_id.partition(":")
+        try:
+            asset = await self._finders[AssetType(asset_type)](provider_id)
+        except UpstreamError as error:
+            raise ProviderUnavailable(
+                f"We could not check this asset, so it was not added. {error.message}"
+            ) from error
+        if asset is None:
+            raise UnknownAsset(f'We could not find "{provider_id}".')
+        return asset
 
     def remove_item(self, watchlist_id: int, item_id: int) -> None:
         if not self._watchlists.remove_item(watchlist_id, item_id):

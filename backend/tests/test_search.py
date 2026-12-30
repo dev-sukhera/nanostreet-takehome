@@ -98,6 +98,7 @@ def test_one_malformed_row_does_not_hide_the_good_ones(client, upstream):
     upstream.stock_searches["acme corp"] = {
         "quotes": [
             None,
+            {"quoteType": ["EQUITY"], "symbol": "ODD"},
             {"quoteType": "EQUITY", "symbol": None},
             {"quoteType": "EQUITY", "symbol": "ACME"},
         ]

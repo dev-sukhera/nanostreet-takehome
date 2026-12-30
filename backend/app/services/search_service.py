@@ -6,6 +6,7 @@ from app.assets import Asset
 from app.repositories.coingecko import CoinGeckoRepository
 from app.repositories.upstream import UpstreamError
 from app.repositories.yahoo import YahooRepository, to_yahoo_symbol
+from app.services.known_assets import KnownAssets
 
 MAX_RESULTS_PER_PROVIDER = 10
 
@@ -19,9 +20,15 @@ class SearchOutcome:
 
 
 class SearchService:
-    def __init__(self, yahoo: YahooRepository, coingecko: CoinGeckoRepository):
+    def __init__(
+        self,
+        yahoo: YahooRepository,
+        coingecko: CoinGeckoRepository,
+        known_assets: KnownAssets,
+    ):
         self._yahoo = yahoo
         self._coingecko = coingecko
+        self._known_assets = known_assets
 
     async def search(self, query: str) -> SearchOutcome:
         """One provider failing never hides the other's results."""
@@ -36,8 +43,10 @@ class SearchService:
         # Exact matches first, then alternate between stocks and coins. The sort
         # is stable and ignores the asset itself.
         ranked.sort(key=lambda entry: entry[:2])
+        assets = [asset for *_, asset in ranked]
+        self._known_assets.remember(assets)
         return SearchOutcome(
-            assets=[asset for *_, asset in ranked],
+            assets=assets,
             failures=stocks.failures + coins.failures,
         )
 

@@ -1,19 +1,28 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Path, status
+from fastapi.concurrency import run_in_threadpool
 
+from app.assets import AssetType
 from app.models.errors import ErrorResponse
 from app.models.watchlists import (
     AddItemRequest,
+    ChangeBasis,
     CreateWatchlistRequest,
+    Price,
+    PricedWatchlistItem,
+    QuoteProblem,
+    QuoteStatus,
     ReorderRequest,
     WatchlistDetail,
     WatchlistItem,
     WatchlistListResponse,
     WatchlistSummary,
 )
+from app.repositories.upstream import FailureReason, UpstreamError
 from app.repositories.watchlist_repository import ItemRecord, WatchlistRecord
-from app.routers.dependencies import WatchlistServiceDep
+from app.routers.dependencies import QuoteServiceDep, WatchlistServiceDep
+from app.services.quote_service import QuoteOrError
 
 router = APIRouter(prefix="/watchlists", tags=["watchlists"])
 
@@ -42,6 +51,39 @@ def _to_item(record: ItemRecord) -> WatchlistItem:
     )
 
 
+def _to_priced_item(record: ItemRecord, quote: QuoteOrError) -> PricedWatchlistItem:
+    is_stock = record.asset.asset_type is AssetType.STOCK
+    basis = ChangeBasis.PREVIOUS_CLOSE if is_stock else ChangeBasis.LAST_24_HOURS
+    item = _to_item(record).model_dump()
+    if isinstance(quote, UpstreamError):
+        return PricedWatchlistItem(
+            **item,
+            status=QuoteStatus.UNAVAILABLE,
+            latest=None,
+            previous=None,
+            change_percent=None,
+            change_basis=basis,
+            currency=None,
+            problem=QuoteProblem(reason=quote.reason, message=quote.message),
+        )
+    problem = None
+    if quote.change_percent is None:
+        problem = QuoteProblem(
+            reason=FailureReason.NO_DATA,
+            message="There is no earlier price to compare with.",
+        )
+    return PricedWatchlistItem(
+        **item,
+        status=QuoteStatus.PARTIAL if problem else QuoteStatus.OK,
+        latest=Price.from_point(quote.latest),
+        previous=Price.from_point(quote.previous),
+        change_percent=quote.change_percent,
+        change_basis=basis,
+        currency=quote.currency,
+        problem=problem,
+    )
+
+
 @router.get("", operation_id="listWatchlists")
 def list_watchlists(service: WatchlistServiceDep) -> WatchlistListResponse:
     return WatchlistListResponse(
@@ -64,10 +106,15 @@ def create_watchlist(
 @router.get(
     "/{watchlist_id}", operation_id="getWatchlist", responses=_errors(404)
 )
-def get_watchlist(watchlist_id: RowId, service: WatchlistServiceDep) -> WatchlistDetail:
-    watchlist, items = service.get_watchlist(watchlist_id)
+async def get_watchlist(
+    watchlist_id: RowId, service: WatchlistServiceDep, quote_service: QuoteServiceDep
+) -> WatchlistDetail:
+    watchlist, items = await run_in_threadpool(service.get_watchlist, watchlist_id)
+    quotes = await quote_service.get_quotes([item.asset for item in items])
     return WatchlistDetail(
-        id=watchlist.id, name=watchlist.name, items=[_to_item(item) for item in items]
+        id=watchlist.id,
+        name=watchlist.name,
+        items=[_to_priced_item(item, quotes[item.asset.asset_id]) for item in items],
     )
 
 

@@ -14,6 +14,8 @@ from app.repositories.upstream import Provider, UpstreamClient
 from app.repositories.watchlist_repository import WatchlistRepository
 from app.repositories.yahoo import YahooRepository
 from app.routers import search, watchlists
+from app.services.known_assets import KnownAssets
+from app.services.quote_service import QuoteService
 from app.services.search_service import SearchService
 from app.services.watchlist_service import WatchlistService
 
@@ -47,10 +49,14 @@ def create_app(
             coingecko = CoinGeckoRepository(
                 UpstreamClient(http, Provider.COINGECKO, settings.coingecko_base_url)
             )
+            known_assets = KnownAssets()
             app.state.watchlist_service = WatchlistService(
-                WatchlistRepository(database), yahoo, coingecko
+                WatchlistRepository(database), yahoo, coingecko, known_assets
             )
-            app.state.search_service = SearchService(yahoo, coingecko)
+            app.state.search_service = SearchService(yahoo, coingecko, known_assets)
+            app.state.quote_service = QuoteService(
+                yahoo, coingecko, settings.quote_cache_seconds
+            )
             yield
 
     app = FastAPI(title="NanoStreet watchlist API", version="0.1.0", lifespan=lifespan)
