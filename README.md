@@ -22,6 +22,18 @@ Interactive API docs: http://localhost:8000/docs
 | `DATABASE_PATH` | `backend/watchlists.db` |
 | `QUOTE_CACHE_SECONDS` | `60` |
 
+### See what happens when a provider fails
+
+Stop the backend and start it with one provider pointed at an address where nothing
+answers, then refresh the watchlist in the app:
+
+```sh
+cd backend
+YAHOO_BASE_URL=http://localhost:9 uv run uvicorn app.main:app --host 0.0.0.0 --port 8000
+```
+
+Use `COINGECKO_BASE_URL=http://localhost:9` for the other one.
+
 ### Tests
 
 ```sh
